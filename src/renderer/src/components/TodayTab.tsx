@@ -10,6 +10,11 @@ import type {
 } from '../../../core/types'
 import { HABIT_COLOR_HEX, HABIT_COLOR_LIST } from '../colors'
 import { Heatmap } from './Heatmap'
+import { AnimatedColorDot } from './ui/AnimatedColorDot'
+import { AnimatedSelect } from './ui/AnimatedSelect'
+import { AnimatedPrimaryButton } from './ui/AnimatedPrimaryButton'
+import { AnimatedDueItem } from './ui/AnimatedDueItem'
+import { AddHabitConfirmation } from './ui/AddHabitConfirmation'
 
 interface TodayTabProps {
   readonly habits: readonly Habit[]
@@ -32,6 +37,7 @@ export function TodayTab({
   const [color, setColor] = useState<HabitColor>('mint')
   const [frequencyKind, setFrequencyKind] = useState<'daily' | 'weekly'>('daily')
   const [timesPerWeek, setTimesPerWeek] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7>(3)
+  const [showConfirmation, setShowConfirmation] = useState<{ readonly name: string } | null>(null)
 
   // Habits scheduled today that still need to be logged. Once tapped, they drop off.
   // getDueToday is per-habit: completing one habit never hides another.
@@ -51,6 +57,7 @@ export function TodayTab({
         : { kind: 'weekly', timesPerWeek }
 
     onAdd({ name: trimmed, color, frequency })
+    setShowConfirmation({ name: trimmed })
     setName('')
   }
 
@@ -65,23 +72,25 @@ export function TodayTab({
             {dueToday.map((habit) => {
               const palette = HABIT_COLOR_HEX[habit.color]
               return (
-                <button
+                <AnimatedDueItem
                   key={habit.id}
-                  type="button"
-                  className="due-item"
-                  onClick={() => onToggleDate(habit.id, today)}
-                  style={{ borderLeftColor: palette.main }}
-                >
-                  <span
-                    className="due-color-dot"
-                    style={{ backgroundColor: palette.main }}
-                  />
-                  <span className="due-name">{habit.name}</span>
-                </button>
+                  habitId={habit.id}
+                  habitName={habit.name}
+                  colorHex={palette.main}
+                  today={today}
+                  onToggleDate={(id, d) => void onToggleDate(id, d)}
+                />
               )
             })}
           </div>
         </>
+      )}
+
+      {showConfirmation && (
+        <AddHabitConfirmation
+          habitName={showConfirmation.name}
+          onClose={() => setShowConfirmation(null)}
+        />
       )}
 
       <h2 className="section-title">Progress</h2>
@@ -107,31 +116,28 @@ export function TodayTab({
 
         <div className="color-picker" role="group" aria-label="Habit color">
           {HABIT_COLOR_LIST.map((c) => (
-            <button
+            <AnimatedColorDot
               key={c}
-              type="button"
-              className={`color-dot ${color === c ? 'color-dot-active' : ''}`}
-              style={{ backgroundColor: HABIT_COLOR_HEX[c].main }}
+              color={HABIT_COLOR_HEX[c].main}
+              active={color === c}
               onClick={() => setColor(c)}
-              aria-label={c}
+              ariaLabel={c}
             />
           ))}
         </div>
 
-        <select
-          className="select-input"
+        <AnimatedSelect
           value={frequencyKind}
           onChange={(e) => setFrequencyKind(e.target.value === 'weekly' ? 'weekly' : 'daily')}
           aria-label="Frequency"
         >
           <option value="daily">Daily</option>
           <option value="weekly">Weekly</option>
-        </select>
+        </AnimatedSelect>
 
         {frequencyKind === 'weekly' && (
-          <select
-            className="select-input"
-            value={timesPerWeek}
+          <AnimatedSelect
+            value={String(timesPerWeek)}
             onChange={(e) =>
               setTimesPerWeek(Number(e.target.value) as 1 | 2 | 3 | 4 | 5 | 6 | 7)
             }
@@ -142,12 +148,12 @@ export function TodayTab({
                 {n}x / week
               </option>
             ))}
-          </select>
+          </AnimatedSelect>
         )}
 
-        <button type="submit" className="btn-primary">
+        <AnimatedPrimaryButton type="submit">
           Add habit
-        </button>
+        </AnimatedPrimaryButton>
       </form>
     </section>
   )
