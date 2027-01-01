@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { addDays, getDateRange } from '../../../core/dates'
 import { aggregateDailyHeat, computeHabitStats } from '../../../core/stats'
 import type { DateKey, Habit, HabitId } from '../../../core/types'
 import { HABIT_COLOR_HEX } from '../colors'
 import { Heatmap } from './Heatmap'
 import { AnimatedDangerButton } from './ui/AnimatedDangerButton'
+import { FloatingCompletedText } from './ui/FloatingCompletedText'
 
 interface StatsTabProps {
   readonly habits: readonly Habit[]
@@ -18,6 +20,7 @@ export function StatsTab({
 }: StatsTabProps): React.JSX.Element {
   // Last 365 days ending on today.
   const heatDays = getDateRange(addDays(today, -364), today)
+  const [removing, setRemoving] = useState<{ readonly id: HabitId; readonly x: number; readonly y: number } | null>(null)
 
   if (habits.length === 0) {
     return (
@@ -28,6 +31,13 @@ export function StatsTab({
     )
   }
 
+  const handleDelete = (id: HabitId, e: React.MouseEvent): void => {
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    setRemoving({ id, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+    // Small delay so the animation can play before the habit disappears
+    setTimeout(() => onDelete(id), 250)
+  }
+
   return (
     <section className="stats-tab">
       <h2 className="section-title">Stats</h2>
@@ -35,16 +45,21 @@ export function StatsTab({
         {habits.map((habit) => {
           const stats = computeHabitStats(habit, today)
           const palette = HABIT_COLOR_HEX[habit.color]
+          const isRemoving = removing?.id === habit.id
           return (
             <article
               key={habit.id}
-              className="stat-card"
-              style={{ borderLeftColor: palette.main }}
+              className={`stat-card ${isRemoving ? 'stat-card-removing' : ''}`}
+              style={{
+                borderLeftColor: palette.main,
+                opacity: isRemoving ? 0.4 : 1,
+                transform: isRemoving ? 'scale(0.95)' : undefined
+              }}
             >
               <div className="stat-header">
                 <span className="stat-name">{habit.name}</span>
                 <AnimatedDangerButton
-                  onClick={() => onDelete(habit.id)}
+                  onClick={(e) => void handleDelete(habit.id, e)}
                   aria-label={`Delete ${habit.name}`}
                 >
                   ✕
@@ -59,6 +74,15 @@ export function StatsTab({
           )
         })}
       </div>
+
+      {removing && (
+        <FloatingCompletedText
+          x={removing.x}
+          y={removing.y - 20}
+          text="Removed"
+          onAnimationEnd={() => setRemoving(null)}
+        />
+      )}
 
       <h2 className="section-title">Yearly progress</h2>
       <p className="heatmap-note">
