@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { addDays, getDateRange } from '../../../core/dates'
-import { aggregateDailyHeat, isScheduledOn } from '../../../core/stats'
+import { aggregateDailyHeat, getDueToday } from '../../../core/stats'
 import type {
   DateKey,
   Habit,
@@ -33,13 +33,9 @@ export function TodayTab({
   const [frequencyKind, setFrequencyKind] = useState<'daily' | 'weekly'>('daily')
   const [timesPerWeek, setTimesPerWeek] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7>(3)
 
-  const completedToday = new Set<DateKey>(
-    habits.flatMap((h) => h.completedDates.filter((d) => d === today))
-  )
   // Habits scheduled today that still need to be logged. Once tapped, they drop off.
-  const dueToday = habits.filter(
-    (habit) => isScheduledOn(habit, today) && !completedToday.has(today)
-  )
+  // getDueToday is per-habit: completing one habit never hides another.
+  const dueToday = getDueToday(habits, today)
 
   // Last 30 days ending on today.
   const heatDays = getDateRange(addDays(today, -29), today)
@@ -87,6 +83,17 @@ export function TodayTab({
           </div>
         </>
       )}
+
+      <h2 className="section-title">Progress</h2>
+      <p className="heatmap-note">
+        Each shade shows how many scheduled habits were done that day.
+      </p>
+      <Heatmap
+        cells={heatDays.map((date) => ({ date, heat: aggregateDailyHeat(habits, date).heat }))}
+        colorHex="#6366f1"
+        size={20}
+        rows={1}
+      />
 
       <form className="add-form" onSubmit={handleAdd}>
         <input
@@ -142,15 +149,6 @@ export function TodayTab({
           Add habit
         </button>
       </form>
-
-      <h2 className="section-title">Progress</h2>
-      <p className="heatmap-note">
-        Each shade shows how many scheduled habits were done that day.
-      </p>
-      <Heatmap
-        cells={heatDays.map((date) => ({ date, heat: aggregateDailyHeat(habits, date).heat }))}
-        colorHex="#6366f1"
-      />
     </section>
   )
 }

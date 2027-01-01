@@ -5,6 +5,7 @@ import {
   aggregateDailyHeat,
   buildHeatmap,
   computeHabitStats,
+  getDueToday,
   isScheduledOn
 } from '../src/core/stats'
 import type { DateKey, Habit, HabitId } from '../src/core/types'
@@ -227,5 +228,56 @@ describe('aggregateDailyHeat (combined daily progress)', () => {
       completedDates: ['2025-05-06' as DateKey]
     }
     expect(aggregateDailyHeat([completedTuesday], '2025-05-06' as DateKey).heat).toBe(0)
+  })
+})
+
+describe('getDueToday (standardized guard for the one-done-hides-all bug)', () => {
+  const read: Habit = {
+    id: 'h-1' as HabitId,
+    name: 'Read',
+    color: 'mint',
+    frequency: { kind: 'daily' },
+    reminder: { enabled: false },
+    createdAt: '2025-05-01' as DateKey,
+    completedDates: []
+  }
+  const gym: Habit = {
+    id: 'h-2' as HabitId,
+    name: 'Gym',
+    color: 'coral',
+    frequency: { kind: 'daily' },
+    reminder: { enabled: false },
+    createdAt: '2025-05-01' as DateKey,
+    completedDates: []
+  }
+
+  it('keeps an incomplete habit due even when another habit is done today', () => {
+    const today = '2025-05-02' as DateKey
+    const readDone = { ...read, completedDates: [today] }
+    const due = getDueToday([readDone, gym], today)
+    expect(due.map((h) => h.id)).toEqual([gym.id])
+  })
+
+  it('returns nothing when every due habit is done today', () => {
+    const today = '2025-05-02' as DateKey
+    const readDone = { ...read, completedDates: [today] }
+    const gymDone = { ...gym, completedDates: [today] }
+    expect(getDueToday([readDone, gymDone], today)).toEqual([])
+  })
+
+  it('returns nothing when nothing is scheduled today', () => {
+    const today = '2025-05-02' as DateKey // Friday
+    const monWed = { ...read, frequency: { kind: 'specificDays', days: [1, 3] } as const }
+    expect(getDueToday([monWed], today)).toEqual([])
+  })
+
+  it('returns nothing before a habit is created', () => {
+    expect(getDueToday([read], '2025-04-30' as DateKey)).toEqual([])
+  })
+
+  it('includes a specificDays habit on one of its scheduled days', () => {
+    const today = '2025-05-05' as DateKey // Monday
+    const monWed = { ...read, frequency: { kind: 'specificDays', days: [1, 3] } as const }
+    expect(getDueToday([monWed], today).map((h) => h.id)).toEqual([read.id])
   })
 })

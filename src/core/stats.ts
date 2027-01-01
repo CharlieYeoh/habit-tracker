@@ -102,3 +102,13 @@ export function aggregateDailyHeat(
     heat: scheduled === 0 ? 0 : completed / scheduled
   }
 }
+
+/**
+ * Habits scheduled for `today` that still need to be logged.
+ * Pure and per-habit: completing one habit never hides another.
+ */
+export function getDueToday(habits: readonly Habit[], today: DateKey): readonly Habit[] {
+  return habits.filter(
+    (habit) => isScheduledOn(habit, today) && !habit.completedDates.includes(today)
+  )
+}

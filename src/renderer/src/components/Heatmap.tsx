@@ -8,6 +8,8 @@ interface HeatmapCell {
 interface HeatmapProps {
   readonly cells: readonly HeatmapCell[]
   readonly colorHex: string
+  readonly size?: number // cell size in px (default 10)
+  readonly rows?: number // number of rows; 1 = single horizontal strip (default 7)
 }
 
 function hexToRgb(hex: string): { readonly r: number; readonly g: number; readonly b: number } {
@@ -19,11 +21,30 @@ function hexToRgb(hex: string): { readonly r: number; readonly g: number; readon
   }
 }
 
-export function Heatmap({ cells, colorHex }: HeatmapProps): React.JSX.Element {
+export function Heatmap({
+  cells,
+  colorHex,
+  size = 10,
+  rows = 7
+}: HeatmapProps): React.JSX.Element {
   const { r, g, b } = hexToRgb(colorHex)
+  const gap = 4
 
   return (
-    <div className="heatmap" role="img" aria-label="Combined habit heatmap">
+    <div
+      className="heatmap"
+      role="img"
+      aria-label="Combined habit heatmap"
+      style={{
+        display: 'grid',
+        gridTemplateRows: `repeat(${rows}, ${size}px)`,
+        gridAutoFlow: 'column',
+        gridAutoColumns: `${size}px`,
+        gap,
+        overflowX: 'auto',
+        paddingBottom: 4
+      }}
+    >
       {cells.map((cell) => {
         const done = cell.heat >= 1
         const intensity = done ? 1 : cell.heat <= 0 ? 0.10 : 0.15 + 0.85 * cell.heat
@@ -33,7 +54,13 @@ export function Heatmap({ cells, colorHex }: HeatmapProps): React.JSX.Element {
             key={cell.date}
             className="heatmap-cell"
             title={`${cell.date}: ${(cell.heat * 100).toFixed(0)}% complete`}
-            style={{ backgroundColor: bg, opacity: done ? 1 : undefined }}
+            style={{
+              width: size,
+              height: size,
+              borderRadius: 2,
+              backgroundColor: bg,
+              opacity: done ? 1 : undefined
+            }}
           />
         )
       })}
