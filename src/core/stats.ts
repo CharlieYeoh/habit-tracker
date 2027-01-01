@@ -78,3 +78,27 @@ export function buildHeatmap(
     scheduled: isScheduledOn(habit, date)
   }))
 }
+
+export interface DailyHeat {
+  readonly scheduled: number
+  readonly completed: number
+  readonly heat: number // 0..1; 1 when every habit scheduled that day was completed
+}
+
+export function aggregateDailyHeat(
+  habits: readonly Habit[],
+  date: DateKey
+): DailyHeat {
+  let scheduled = 0
+  let completed = 0
+  for (const habit of habits) {
+    if (!isScheduledOn(habit, date)) continue
+    scheduled += 1
+    if (habit.completedDates.includes(date)) completed += 1
+  }
+  return {
+    scheduled,
+    completed,
+    heat: scheduled === 0 ? 0 : completed / scheduled
+  }
+}
