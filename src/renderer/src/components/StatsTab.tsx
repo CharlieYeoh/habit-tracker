@@ -3,6 +3,7 @@ import { aggregateDailyHeat, computeHabitStats } from '../../../core/stats'
 import type { DateKey, Habit, HabitId } from '../../../core/types'
 import { HABIT_COLOR_HEX } from '../colors'
 import { Heatmap } from './Heatmap'
+import { AnimatedDangerButton } from './ui/AnimatedDangerButton'
 
 interface StatsTabProps {
   readonly habits: readonly Habit[]
@@ -42,14 +43,12 @@ export function StatsTab({
             >
               <div className="stat-header">
                 <span className="stat-name">{habit.name}</span>
-                <button
-                  type="button"
-                  className="btn-ghost btn-danger"
+                <AnimatedDangerButton
                   onClick={() => onDelete(habit.id)}
                   aria-label={`Delete ${habit.name}`}
                 >
                   ✕
-                </button>
+                </AnimatedDangerButton>
               </div>
               <div className="stat-meta">
                 <span>🔥 {stats.currentStreak}d streak</span>

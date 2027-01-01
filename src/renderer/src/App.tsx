@@ -10,6 +10,7 @@ import type {
 } from '../../core/types'
 import { TodayTab } from './components/TodayTab'
 import { StatsTab } from './components/StatsTab'
+import { AnimatedSecondaryButton } from './components/ui/AnimatedSecondaryButton'
 
 const TABS = ['Today', 'Stats'] as const
 type Tab = (typeof TABS)[number]
@@ -129,20 +130,12 @@ function App(): React.JSX.Element {
 
       {tab === 'Stats' && (
         <div className="header-actions">
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => void handleExport()}
-          >
+          <AnimatedSecondaryButton onClick={() => void handleExport()}>
             Export JSON
-          </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => void handleImport()}
-          >
+          </AnimatedSecondaryButton>
+          <AnimatedSecondaryButton onClick={() => void handleImport()}>
             Import JSON
-          </button>
+          </AnimatedSecondaryButton>
         </div>
       )}
     </main>

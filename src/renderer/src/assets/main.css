@@ -125,10 +125,7 @@ body {
   padding: 6px 10px;
 }
 
-.btn-danger:hover {
-  color: #dc2626;
-  background: #fee2e2;
-}
+
 
 .habit-list {
   display: grid;
